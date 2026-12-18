@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>小雞過馬路 - 莫蘭迪療癒版</title>
+  <style>
+    :root {
+      --bg-top: #F2EFEA;
+      --bg-bottom: #DFD9D2;
+      --card-bg: #FAF8F5;
+      --text-main: #4A443F;
+      --text-sub: #7D746D;
+      --accent: #B87B74;
+      --accent-dark: #9A615B;
+      --grass-a: #C8D1C2;
+      --grass-b: #B8C4B0;
+      --shadow: rgba(74, 68, 63, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      color: var(--text-main);
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .title-group h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text-main);
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .hud {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      background: var(--card-bg);
+      border: 1.5px solid #D8D1C7;
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 64px;
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    .badge span.label {
+      font-size: 0.7rem;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+    }
+
+    .badge span.value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .canvas-card {
+      position: relative;
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: 0 12px 32px var(--shadow);
+      border: 2px solid #DDD6CC;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      background: var(--grass-a);
+    }
+
+    .banner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(250, 248, 245, 0.94);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px 28px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(74, 68, 63, 0.22);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .banner h2 {
+      font-size: 1.35rem;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .banner p {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      padding: 0 4px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-soft {
+      background: #E5DED5;
+      color: var(--text-main);
+    }
+
+    .btn-soft:hover {
+      background: #D9D0C5;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #FFF;
+      box-shadow: 0 3px 0 var(--accent-dark);
+    }
+
+    .btn-accent:hover {
+      background: #C48982;
+    }
+
+    @media (max-width: 480px) {
+      .title-group h1 { font-size: 1.3rem; }
+      .badge { min-width: 56px; padding: 5px 8px; }
+      .controls { flex-direction: column; align-items: center; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <div class="header">
+      <div class="title-group">
+        <h1>小雞過馬路</h1>
+        <p>避開來往車輛，抵達對岸草皮</p>
+      </div>
+      <div class="hud">
+        <div class="badge">
+          <span class="label">關卡</span>
+          <span class="value" id="levelDisplay">1</span>
+        </div>
+        <div class="badge">
+          <span class="label">分數</span>
+          <span class="value" id="scoreDisplay">0</span>
+        </div>
+        <div class="badge">
+          <span class="label">車道</span>
+          <span class="value" id="lanesDisplay">2</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-card" id="gameCard" title="點擊滑鼠左鍵或按空白鍵讓小雞前進">
+      <canvas id="gameCanvas" width="520" height="520"></canvas>
+      <div class="banner" id="banner">
+        <h2 id="bannerTitle">準備出發</h2>
+        <p id="bannerSub">按空白鍵或左鍵前進</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span>操作：<strong>空白鍵</strong> 或 <strong>滑鼠左鍵</strong> 向前跳一格</span>
+      <div class="btn-row">
+        <button class="btn-soft" id="soundBtn">音效：開</button>
+        <button class="btn-accent" id="resetBtn">重來</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const gameCard = document.getElementById('gameCard');
+      const levelDisplay = document.getElementById('levelDisplay');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const lanesDisplay = document.getElementById('lanesDisplay');
+      const banner = document.getElementById('banner');
+      const bannerTitle = document.getElementById('bannerTitle');
+      const bannerSub = document.getElementById('bannerSub');
+      const soundBtn = document.getElementById('soundBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      // 莫蘭迪配色車輛
+      const CAR_PALETTE = [
+        { body: '#C49A9A', roof: '#DBC1C1', detail: '#8C6262' }, // 煙燻玫瑰
+        { body: '#8FA4B5', roof: '#BAC8D4', detail: '#5F7485' }, // 霧霾藍
+        { body: '#C9B28E', roof: '#E0D0B4', detail: '#8F7A59' }, // 溫暖燕麥
+        { body: '#9D93A8', roof: '#C4BDD0', detail: '#6C6278' }, // 藕荷灰紫
+        { body: '#B58970', roof: '#D1B2A1', detail: '#7D5743' }, // 陶土暖棕
+        { body: '#8EA194', roof: '#B7C7BC', detail: '#5D7063' }  // 靜謐鼠尾草
+      ];
+
+      const CONFETTI_COLORS = ['#C99797', '#9BB0A5', '#8EA3B5', '#D6C7B2', '#B3A7BC', '#C49A7C'];
+
+      // 音效系統 (Web Audio API)
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playHopSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(590, ac.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.14, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + 0.12);
+      }
+
+      function playCrashSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(65, ac.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.16, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + 0.29);
+      }
+
+      function playWinSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          const t = ac.currentTime + i * 0.07;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.23);
+        });
+      }
+
+      // 遊戲狀態
+      const CW = canvas.width;
+      const CH = canvas.height;
+      let level = 1;
+      let score = 0;
+      let numLanes = 2;
+      let totalRows = 4; // 終點草皮 + numLanes + 起點草皮
+      let rowH = CH / totalRows;
+
+      let lanes = [];
+      let particles = [];
+      let shakeTime = 0;
+      let state = 'playing'; // playing | hit | win
+      let stateTimer = 0;
+
+      const chicken = {
+        x: CW / 2,
+        row: 3, // 當前所在排 (totalRows - 1 為起點)
+        renderY: 0,
+        hopAnim: 0, // 0~1 彈跳動畫進度
+        wingFlap: 0
+      };
+
+      function showBanner(title, sub, duration = 0) {
+        bannerTitle.textContent = title;
+        bannerSub.textContent = sub;
+        banner.classList.add('show');
+        if (duration > 0) {
+          setTimeout(() => {
+            banner.classList.remove('show');
+          }, duration);
+        }
+      }
+
+      function hideBanner() {
+        banner.classList.remove('show');
+      }
+
+      function updateHUD() {
+        levelDisplay.textContent = level;
+        scoreDisplay.textContent = score;
+        lanesDisplay.textContent = numLanes;
+      }
+
+      function setupLevel(lvl) {
+        level = lvl;
+        // 排數從 2 排開始，每過一關增加 1 排（上限 9 排以維持清晰度）
+        numLanes = Math.min(2 + (lvl - 1), 9);
+        totalRows = numLanes + 2; // 最上排終點草皮 + 馬路車道 + 最下排起點草皮
+        rowH = CH / totalRows;
+
+        lanes = [];
+        for (let i = 0; i < numLanes; i++) {
+          const rowIndex = i + 1;
+          const dir = i % 2 === 0 ? 1 : -1;
+          // 基礎車速隨關卡與車道變化
+          const baseSpeed = 72 + (lvl - 1) * 26;
+          const speed = baseSpeed * (0.85 + Math.random() * 0.45);
+          const carCount = Math.min(2 + Math.floor((lvl + (i % 2)) / 3), 4);
+          const carWidth = Math.max(46, Math.min(82, rowH * 1.15));
+          const carHeight = Math.min(rowH * 0.62, 46);
+          const spacing = (CW + carWidth * 1.5) / carCount;
+          const startOffset = Math.random() * spacing;
+
+          const cars = [];
+          for (let c = 0; c < carCount; c++) {
+            const palette = CAR_PALETTE[(i * 3 + c + lvl) % CAR_PALETTE.length];
+            cars.push({
+              x: -carWidth + startOffset + c * spacing,
+              w: carWidth,
+              h: carHeight,
+              palette
+            });
+          }
+
+          lanes.push({ rowIndex, dir, speed, cars });
+        }
+
+        resetChicken();
+        state = 'playing';
+        updateHUD();
+      }
+
+      function resetChicken() {
+        chicken.row = totalRows - 1;
+        chicken.x = CW / 2;
+        chicken.renderY = getRowCenterY(chicken.row);
+        chicken.hopAnim = 0;
+      }
+
+      function getRowCenterY(row) {
+        return row * rowH + rowH / 2;
+      }
+
+      function spawnConfetti() {
+        for (let i = 0; i < 48; i++) {
+          particles.push({
+            x: chicken.x,
+            y: chicken.renderY,
+            vx: (Math.random() - 0.5) * 280,
+            vy: -Math.random() * 240 - 60,
+            size: Math.random() * 7 + 4,
+            color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            life: 1.0,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 10
+          });
+        }
+      }
+
+      function stepForward() {
+        if (state !== 'playing') return;
+        if (chicken.row > 0) {
+          chicken.row--;
+          chicken.hopAnim = 1;
+          chicken.wingFlap = 1;
+          playHopSound();
+          hideBanner();
+
+          // 抵達終點草皮 (row === 0)
+          if (chicken.row === 0) {
+            state = 'win';
+            stateTimer = 1.15;
+            score += 1;
+            updateHUD();
+            playWinSound();
+            spawnConfetti();
+            showBanner(`過關！+${1} 分`, `即將進入第 ${level + 1} 關`, 1050);
+          }
+        }
+      }
+
+      function checkCollision() {
+        if (chicken.row === 0 || chicken.row === totalRows - 1) return false;
+        const lane = lanes.find(l => l.rowIndex === chicken.row);
+        if (!lane) return false;
+
+        const r = Math.min(rowH * 0.28, 17);
+        const cx = chicken.x;
+        const laneY = getRowCenterY(lane.rowIndex);
+
+        for (const car of lane.cars) {
+          const left = car.x + 4;
+          const right = car.x + car.w - 4;
+          if (cx + r > left && cx - r < right) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function update(dt) {
+        // 更新震動
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+        // 更新小雞彈跳平滑移動
+        const targetY = getRowCenterY(chicken.row);
+        chicken.renderY += (targetY - chicken.renderY) * Math.min(1, dt * 18);
+        if (chicken.hopAnim > 0) chicken.hopAnim = Math.max(0, chicken.hopAnim - dt * 6);
+        if (chicken.wingFlap > 0) chicken.wingFlap = Math.max(0, chicken.wingFlap - dt * 5);
+
+        // 更新車輛位置
+        for (const lane of lanes) {
+          for (const car of lane.cars) {
+            car.x += lane.dir * lane.speed * dt;
+            if (lane.dir === 1 && car.x > CW + 20) {
+              car.x = -car.w - 20;
+            } else if (lane.dir === -1 && car.x + car.w < -20) {
+              car.x = CW + 20;
+            }
+          }
+        }
+
+        // 更新彩帶粒子
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += 420 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+          p.life -= dt * 0.85;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (state === 'playing') {
+          if (checkCollision()) {
+            state = 'hit';
+            stateTimer = 0.72;
+            shakeTime = 0.35;
+            playCrashSound();
+            showBanner('碰到車子了！', '回到馬路邊重來', 680);
+          }
+        } else if (state === 'hit') {
+          stateTimer -= dt;
+          if (stateTimer <= 0) {
+            resetChicken();
+            state = 'playing';
+          }
+        } else if (state === 'win') {
+          stateTimer -= dt;
+          if (stateTimer <= 0) {
+            setupLevel(level + 1);
+          }
+        }
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawBackground() {
+        // 終點草皮 (第 0 排)
+        ctx.fillStyle = '#B8C4B0';
+        ctx.fillRect(0, 0, CW, rowH);
+        // 終點小旗幟格子紋
+        const flagSize = 16;
+        for (let x = 0; x < CW; x += flagSize) {
+          ctx.fillStyle = Math.floor(x / flagSize) % 2 === 0 ? 'rgba(255,255,255,0.45)' : 'rgba(138,154,130,0.35)';
+          ctx.fillRect(x, rowH - 8, flagSize, 8);
+        }
+
+        // 起點草皮 (最後一排)
+        const startY = (totalRows - 1) * rowH;
+        ctx.fillStyle = '#C8D1C2';
+        ctx.fillRect(0, startY, CW, rowH);
+
+        // 馬路車道
+        for (let i = 0; i < numLanes; i++) {
+          const y = (i + 1) * rowH;
+          ctx.fillStyle = i % 2 === 0 ? '#787370' : '#6E6A67';
+          ctx.fillRect(0, y, CW, rowH);
+
+          // 上下邊緣線
+          ctx.fillStyle = 'rgba(242, 239, 234, 0.25)';
+          ctx.fillRect(0, y, CW, 2);
+
+          // 虛線分隔
+          if (i < numLanes - 1) {
+            ctx.strokeStyle = 'rgba(242, 239, 234, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([16, 16]);
+            ctx.beginPath();
+            ctx.moveTo(0, y + rowH);
+            ctx.lineTo(CW, y + rowH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+      }
+
+      function drawCar(car, yCenter, dir) {
+        const x = car.x;
+        const y = yCenter - car.h / 2;
+        const w = car.w;
+        const h = car.h;
+        const p = car.palette;
+
+        // 陰影
+        ctx.fillStyle = 'rgba(30, 28, 26, 0.28)';
+        drawRoundedRect(x + 2, y + 4, w, h, 8);
+        ctx.fill();
+
+        // 車身
+        ctx.fillStyle = p.body;
+        drawRoundedRect(x, y, w, h, 8);
+        ctx.fill();
+
+        // 車頂
+        ctx.fillStyle = p.roof;
+        const roofW = w * 0.54;
+        const roofH = h * 0.68;
+        const roofX = dir === 1 ? x + w * 0.16 : x + w * 0.30;
+        const roofY = y + (h - roofH) / 2;
+        drawRoundedRect(roofX, roofY, roofW, roofH, 6);
+        ctx.fill();
+
+        // 擋風玻璃
+        ctx.fillStyle = p.detail;
+        const glassW = w * 0.14;
+        const glassH = h * 0.62;
+        const glassX = dir === 1 ? x + w * 0.68 : x + w * 0.18;
+        const glassY = y + (h - glassH) / 2;
+        drawRoundedRect(glassX, glassY, glassW, glassH, 3);
+        ctx.fill();
+
+        // 車燈
+        ctx.fillStyle = '#F7EED3';
+        const lightX = dir === 1 ? x + w - 4 : x;
+        ctx.fillRect(lightX, y + 5, 4, 6);
+        ctx.fillRect(lightX, y + h - 11, 4, 6);
+      }
+
+      function drawChicken() {
+        const x = chicken.x;
+        const hopLift = Math.sin(chicken.hopAnim * Math.PI) * 10;
+        const y = chicken.renderY - hopLift;
+        const s = Math.max(0.65, Math.min(1.05, rowH / 56));
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+
+        // 地面陰影
+        ctx.fillStyle = 'rgba(40, 36, 33, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 14 + hopLift * 0.6, 15 - hopLift * 0.2, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 小腳丫
+        ctx.strokeStyle = '#C98A63';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, 10); ctx.lineTo(-6, 16);
+        ctx.moveTo(6, 10); ctx.lineTo(6, 16);
+        ctx.stroke();
+
+        // 身體 (奶油白)
+        ctx.fillStyle = '#FBF7EE';
+        ctx.strokeStyle = '#7A7067';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 16, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 小翅膀
+        const wingOffset = Math.sin(chicken.wingFlap * Math.PI) * 5;
+        ctx.fillStyle = '#EDE4D3';
+        ctx.beginPath();
+        ctx.ellipse(-15, 1 - wingOffset, 5, 8, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(15, 1 - wingOffset, 5, 8, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 頭頂雞冠 (煙燻玫瑰色)
+        ctx.fillStyle = '#B87B74';
+        ctx.beginPath();
+        ctx.arc(0, -13, 5, 0, Math.PI * 2);
+        ctx.arc(-4, -12, 3.5, 0, Math.PI * 2);
+        ctx.arc(4, -12, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 眼睛
+        ctx.fillStyle = '#4A443F';
+        ctx.beginPath();
+        ctx.arc(-5, -4, 2.3, 0, Math.PI * 2);
+        ctx.arc(5, -4, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 嘴巴 (朝上方終點)
+        ctx.fillStyle = '#D99B66';
+        ctx.beginPath();
+        ctx.moveTo(-4, -9);
+        ctx.lineTo(4, -9);
+        ctx.lineTo(0, -16);
+        ctx.closePath();
+        ctx.fill();
+
+        // 腮紅
+        ctx.fillStyle = 'rgba(196, 138, 132, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-9, -1, 3.2, 2, 0, 0, Math.PI * 2);
+        ctx.ellipse(9, -1, 3.2, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        ctx.save();
+        if (shakeTime > 0) {
+          const mag = 6 * (shakeTime / 0.35);
+          ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        }
+
+        drawBackground();
+        for (const lane of lanes) {
+          const yCenter = getRowCenterY(lane.rowIndex);
+          for (const car of lane.cars) {
+            drawCar(car, yCenter, lane.dir);
+          }
+        }
+        drawChicken();
+        drawParticles();
+        ctx.restore();
+      }
+
+      // 事件監聽
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          stepForward();
+        }
+      });
+
+      gameCard.addEventListener('pointerdown', (e) => {
+        if (e.button === 0 || e.pointerType === 'touch') {
+          stepForward();
+        }
+      });
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '音效：開' : '音效：關';
+      });
+
+      resetBtn.addEventListener('click', () => {
+        score = 0;
+        setupLevel(1);
+        showBanner('重新開始', '按空白鍵或左鍵前進', 900);
+      });
+
+      // 主迴圈
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // 初始化
+      setupLevel(1);
+      showBanner('準備出發', '按空白鍵或滑鼠左鍵前進', 1600);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
